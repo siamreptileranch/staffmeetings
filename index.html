@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f4d3a">
+<title>SRR — Staff Meetings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f4d3a;        /* forest green — meetings */
+  --ink-2:#2f6b52;
+  --ink-lt:#e5efe9;
+  --paper:#fbfbf8;
+  --page:#f0f1ec;
+  --rule:#dcded6;
+  --text:#22261f;
+  --muted:#6b7066;
+  --amber:#b86e00;      /* follow-up due */
+  --amber-lt:#fbefdc;
+  --red:#b3261e;        /* overdue */
+  --red-lt:#fbe6e4;
+  --done:#2e7d32;
+  --r:10px;
+  --font:'Figtree','Noto Sans Myanmar',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--text);font:15px/1.45 var(--font);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
+.my{font-family:'Noto Sans Myanmar',var(--font);font-weight:400;color:var(--muted);font-size:.86em}
+
+/* header */
+header{background:var(--ink);color:#fff;padding:12px 16px calc(12px + 0px);position:sticky;top:0;z-index:20}
+.hrow{display:flex;align-items:center;gap:12px;max-width:1040px;margin:0 auto}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.01em;line-height:1.1}
+.brand .my{color:#cfe3d8;display:block;font-size:12px}
+#sync{margin-left:auto;font-size:12px;font-weight:600;background:rgba(255,255,255,.14);border:0;border-radius:20px;padding:5px 11px;color:#fff;white-space:nowrap}
+
+/* tabs */
+nav.tabs{display:flex;max-width:1040px;margin:0 auto;gap:2px;padding:0 8px}
+.tab{flex:1;border:0;background:none;color:#cfe3d8;padding:10px 6px 9px;border-bottom:3px solid transparent;font-weight:600;font-size:14px;position:relative}
+.tab small{display:block;font-family:'Noto Sans Myanmar',var(--font);font-weight:400;font-size:11px;opacity:.85}
+.tab.on{color:#fff;border-bottom-color:#fff}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--amber);color:#fff;font-size:11px;font-weight:800;line-height:18px;margin-left:4px;vertical-align:1px}
+.badge.red{background:var(--red)}
+
+main{max-width:1040px;margin:0 auto;padding:14px 12px 90px}
+.panel{background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);padding:14px}
+.panel + .panel{margin-top:12px}
+h2{font-size:17px;margin:0 0 2px;font-weight:700}
+.sub{color:var(--muted);font-size:13px}
+
+/* buttons */
+.btn{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:8px 13px;font-weight:600;font-size:14px}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.ghost{background:none}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.danger{color:var(--red)}
+.btn.done{color:var(--done);border-color:#bcd8bf}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:7px 12px;font-weight:600;font-size:13px;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* calendar */
+.cal-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-head h2{flex:1;text-align:center;font-size:18px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow{text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;padding:2px 0 4px;line-height:1.25}
+.dow span{display:block;font-family:'Noto Sans Myanmar',var(--font);font-weight:400;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-my{display:block;font-family:'Noto Sans Myanmar',var(--font);font-weight:400;font-size:13px;color:var(--muted)}
+.day{min-height:64px;border:1px solid transparent;border-radius:7px;background:#fff;padding:4px 4px 3px;text-align:left;display:flex;flex-direction:column;gap:2px;position:relative}
+.day .n{font-size:13px;font-weight:600}
+.day.other{background:transparent;color:#b3b6ad}
+.day.today .n{background:var(--ink);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.day.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.mbar{display:block;height:5px;border-radius:3px;background:var(--ink-2)}
+.mbar.held{background:#8fb5a2}
+.mbar.cxl{background:#c9ccc4}
+.fdot{position:absolute;top:4px;right:4px;font-size:10px;font-weight:800;color:#fff;background:var(--amber);border-radius:8px;padding:0 5px;line-height:15px}
+.fdot.red{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px}
+
+/* day agenda */
+.agenda-day{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.mt{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:11px 0;border-top:1px solid var(--rule);cursor:pointer}
+.mt:first-of-type{border-top:0}
+.mt .tm{font-weight:700;font-size:15px;line-height:1.2}
+.mt .tm span{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.mt .tt{font-weight:700;font-size:15px}
+.mt.cxl .tt{text-decoration:line-through;color:var(--muted)}
+.people{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pp{font-size:12px;background:var(--ink-lt);color:var(--ink);border-radius:12px;padding:1px 9px;font-weight:600}
+.state{font-size:11.5px;font-weight:700;border-radius:5px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.state.planned{background:#eef0ea;color:var(--muted)}
+.state.held{background:#e3f1e5;color:var(--done)}
+.state.cancelled{background:#eee;color:#888}
+.meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.empty{color:var(--muted);text-align:center;padding:22px 8px;font-size:14px}
+
+/* follow-ups */
+.fgroup{margin-top:14px}
+.fgroup h3{font-size:14px;margin:0 0 6px;font-weight:700}
+.fgroup h3.red{color:var(--red)}
+.fgroup h3.amber{color:var(--amber)}
+.fu{background:#fff;border:1px solid var(--rule);border-left:4px solid var(--ink-2);border-radius:8px;padding:10px 12px;margin-bottom:7px}
+.fu.overdue{border-left-color:var(--red)}
+.fu.today{border-left-color:var(--amber)}
+.fu.done{border-left-color:#aac9ad;opacity:.75}
+.fu .txt{font-weight:600}
+.fu.done .txt{text-decoration:line-through}
+.fu .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:12.5px;color:var(--muted);margin-top:4px}
+.fu .row b{color:var(--text)}
+.fu .who{font-weight:700;color:var(--ink)}
+.fu .due.red{color:var(--red);font-weight:700}
+.fu .due.amber{color:var(--amber);font-weight:700}
+.linkish{background:none;border:0;padding:0;color:var(--ink-2);text-decoration:underline;font-size:12.5px}
+.log{margin:8px 0 0;padding:0;list-style:none;border-left:2px solid var(--rule)}
+.log li{padding:2px 0 4px 10px;font-size:13px}
+.log li span{color:var(--muted);font-size:11.5px;display:block}
+.fu-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.addnote{display:flex;gap:6px;margin-top:8px}
+.addnote input{flex:1;min-width:0}
+
+/* forms */
+label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+label.f .my{font-weight:400}
+input[type=text],input[type=date],input[type=time],input[type=url],select,textarea{width:100%;border:1px solid var(--rule);border-radius:8px;padding:9px 10px;background:#fff;font-size:15px}
+textarea{resize:vertical;min-height:84px;line-height:1.45}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.three{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--rule);background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;font-weight:600}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filters select,.filters input{width:auto;min-width:140px;padding:7px 10px;font-size:14px}
+
+/* editor sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(20,28,22,.45);z-index:40;display:none}
+.sheet{position:fixed;z-index:41;top:0;bottom:0;right:0;width:min(640px,100%);background:var(--paper);overflow-y:auto;display:none;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.sheet.open,.sheet-bg.open{display:block}
+.sheet-top{position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);padding:12px 16px;display:flex;align-items:center;gap:10px;z-index:2}
+.sheet-top h2{flex:1;font-size:18px}
+.sheet-body{padding:4px 16px 120px}
+.block{border-top:1px solid var(--rule);margin-top:18px;padding-top:6px}
+.block > h3{font-size:16px;margin:8px 0 2px}
+.carry{background:var(--amber-lt);border-radius:8px;padding:10px 12px;margin-top:8px}
+.carry .fu{margin-bottom:6px}
+.ai{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:9px 10px;margin-top:7px}
+.ai input[type=checkbox]{width:20px;height:20px;margin-top:3px;accent-color:var(--done)}
+.ai .ai-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;margin-top:6px}
+.ai .x{border:1px solid var(--rule);background:#fff;border-radius:8px;color:var(--muted)}
+.sheet-foot{position:sticky;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:2}
+.sheet-foot .btn.primary{flex:1;padding:11px}
+
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--text);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.fab{display:none}
+
+/* notes history */
+.nh-day{margin-top:16px}
+.nh-date{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;border-bottom:2px solid var(--ink);padding-bottom:4px;margin-bottom:8px}
+.nh-d1{font-weight:800;font-size:16px}
+.nh-item{background:#fff;border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.nh-meet{border-left:4px solid var(--ink-2)}
+.nh-fu{border-left:4px solid var(--amber)}
+.nh-done{border-left:4px solid #aac9ad}
+.nh-head{display:flex;align-items:baseline;gap:8px}
+.nh-time{font-size:12.5px;color:var(--muted)}
+.nh-text{margin-top:6px;white-space:normal;line-height:1.5}
+.nh-by{font-size:12px;color:var(--muted);margin-top:3px}
+.nh-sub{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 2px}
+.nh-task{font-size:13.5px;padding:2px 0}
+.nh-task span{color:var(--muted);font-size:12.5px}
+.nh-task.done{color:var(--done)}
+.nh-fn + .nh-fn{border-top:1px dashed var(--rule);margin-top:8px;padding-top:6px}
+.ndot{position:absolute;bottom:3px;right:5px;font-size:10px;line-height:1}
+
+@media (max-width:760px){
+  .cal-layout{grid-template-columns:1fr}
+  nav.tabs{position:fixed;bottom:0;left:0;right:0;max-width:none;background:var(--ink);padding:0 0 env(safe-area-inset-bottom);z-index:30;border-top:1px solid rgba(255,255,255,.12)}
+  .tab{border-bottom:0;border-top:3px solid transparent;font-size:12.5px;padding:8px 2px 7px}
+  .tab.on{border-top-color:#fff}
+  header{padding-bottom:12px}
+  .day{min-height:50px;padding:3px}
+  .day .n{font-size:12px}
+  .fab{display:block;position:fixed;right:16px;bottom:78px;z-index:25;background:var(--ink);color:#fff;border:0;border-radius:28px;padding:13px 18px;font-weight:700;box-shadow:0 4px 14px rgba(31,77,58,.35)}
+  .three{grid-template-columns:1fr 1fr}
+  .three > :first-child{grid-column:1 / -1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div class="brand">Staff meetings<span class="my">ဝန်ထမ်း အစည်းအဝေး · SRR</span></div>
+    <button id="sync" onclick="syncNow()">…</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="cal" onclick="showTab('cal')">📅 Calendar<small>ပြက္ခဒိန်</small></button>
+    <button class="tab" data-tab="fu" onclick="showTab('fu')">🔁 Follow-ups <span id="fuBadge"></span><small>နောက်ဆက်တွဲ</small></button>
+    <button class="tab" data-tab="nt" onclick="showTab('nt')">📝 Notes<small>မှတ်စုများ</small></button>
+    <button class="tab" data-tab="all" onclick="showTab('all')">🗂 Meetings<small>အစည်းအဝေးများ</small></button>
+    <button class="tab" data-tab="set" onclick="showTab('set')">⚙️ Settings<small>ဆက်တင်</small></button>
+  </nav>
+</header>
+
+<main>
+  <!-- CALENDAR -->
+  <section id="tab-cal">
+    <div class="cal-layout">
+      <div class="panel">
+        <div class="cal-head">
+          <button class="btn sm" onclick="moveMonth(-1)" aria-label="Previous month">◀</button>
+          <h2 id="calTitle"></h2>
+          <button class="btn sm" onclick="moveMonth(1)" aria-label="Next month">▶</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="legend">
+          <span><i style="background:var(--ink-2)"></i>Meeting</span>
+          <span><i style="background:#8fb5a2"></i>Held</span>
+          <span><span class="fdot" style="position:static;display:inline-block">2</span> follow-ups due</span>
+          <span>📝 notes recorded</span>
+          <button class="linkish" onclick="goToday()">Today</button>
+        </div>
+      </div>
+      <div class="panel" id="dayPanel"></div>
+    </div>
+  </section>
+
+  <!-- FOLLOW-UPS -->
+  <section id="tab-fu" style="display:none">
+    <div class="panel">
+      <h2>Follow-ups <span class="my">နောက်ဆက်တွဲ လုပ်ရန်များ</span></h2>
+      <div class="sub">Tasks agreed in meetings. Add a note each time you follow up, and tick them off when they're finished.</div>
+      <div class="filters" style="margin-top:10px">
+        <div class="seg" id="fuStatus"></div>
+        <select id="fuPerson" onchange="ui.fuPerson=this.value;renderFollowups()"></select>
+        <input type="text" id="fuSearch" placeholder="Search" oninput="ui.fuSearch=this.value;renderFollowups()">
+      </div>
+      <div id="fuList"></div>
+    </div>
+  </section>
+
+  <!-- NOTES HISTORY -->
+  <section id="tab-nt" style="display:none">
+    <div class="panel">
+      <h2>Notes history <span class="my">မှတ်စု မှတ်တမ်း — နေ့အလိုက်</span></h2>
+      <div class="sub">Everything recorded, day by day: meeting notes and the tasks agreed, follow-up notes, and tasks finished. <span id="ntCount"></span></div>
+      <div class="filters" style="margin-top:10px">
+        <div class="seg" id="ntRange"></div>
+        <select id="ntPerson" onchange="ui.ntPerson=this.value;renderNotes()"></select>
+        <input type="text" id="ntSearch" placeholder="Search notes" oninput="ui.ntSearch=this.value;renderNotes()" style="flex:1">
+      </div>
+      <div id="ntList"></div>
+    </div>
+  </section>
+
+  <!-- ALL MEETINGS -->
+  <section id="tab-all" style="display:none">
+    <div class="panel">
+      <h2>All meetings <span class="my">အစည်းအဝေး မှတ်တမ်း</span></h2>
+      <div class="filters" style="margin-top:10px">
+        <input type="text" id="allSearch" placeholder="Search titles, names, notes" oninput="ui.allSearch=this.value;renderAll()" style="flex:1">
+        <select id="allPerson" onchange="ui.allPerson=this.value;renderAll()"></select>
+      </div>
+      <div id="allList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-set" style="display:none">
+    <div class="panel">
+      <h2>Settings <span class="my">ဆက်တင်</span></h2>
+      <label class="f">Your name <span class="my">· သင့်နာမည်</span></label>
+      <input type="text" id="setMe" placeholder="e.g. Wesley">
+      <label class="f">Staff names <span class="my">· ဝန်ထမ်းအမည်များ</span> — one per line. They show as quick buttons when you add people to a meeting.</label>
+      <textarea id="setStaff" rows="8" placeholder="Mya&#10;Aye&#10;Min Htet"></textarea>
+      <label class="f">Google Sheet link (the Apps Script /exec address)</label>
+      <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/…/exec">
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn primary" onclick="saveSettings()">Save settings</button>
+        <button class="btn" onclick="exportCSV()">Download follow-ups (CSV)</button>
+      </div>
+      <p class="sub" id="setInfo" style="margin-top:14px"></p>
+    </div>
+  </section>
+</main>
+
+
+<!-- MEETING EDITOR -->
+<div class="sheet-bg" id="sheetBg" onclick="closeMeeting()"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="sheet-top">
+    <h2 id="edTitle">Meeting</h2>
+    <button class="btn sm" onclick="closeMeeting()">Close</button>
+  </div>
+  <div class="sheet-body" id="edBody"></div>
+  <div class="sheet-foot">
+    <button class="btn danger" id="edDelete" onclick="deleteMeeting()">Delete</button>
+    <button class="btn primary" onclick="saveMeeting()">Save meeting</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   SRR — Staff Meetings
+   Book meetings with staff, write what was discussed, agree follow-up
+   tasks (who + by when) and keep following them up until they're done.
+   Saves on the phone first, then syncs with the Google Sheet (Code.gs).
+   ═══════════════════════════════════════════════════════════════ */
+var SHEET_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyZSNWMKys-T5H6DISYLKcWYmPSdmx7dVfttw2eEAezSpQu2BUycbB5j6a7ThoMK7H0/exec';          // paste the Apps Script /exec link here, or in ⚙️ Settings
+var APP_VERSION = 'v2.2 · 2026-12-22';
+var POLL_MS = 30000;
+var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var DOW_MY = ['တနင်္လာ','အင်္ဂါ','ဗုဒ္ဓဟူး','ကြာသပတေး','သောကြာ','စနေ','တနင်္ဂနွေ'];
+var MON_MY = ['ဇန်နဝါရီ','ဖေဖော်ဝါရီ','မတ်','ဧပြီ','မေ','ဇွန်','ဇူလိုင်','ဩဂုတ်','စက်တင်ဘာ','အောက်တိုဘာ','နိုဝင်ဘာ','ဒီဇင်ဘာ'];
+var DOW_MY_SHORT = ['လာ','ဂါ','ဟူး','တေး','ကြာ','နေ','နွေ'];   // short weekday names, as on Myanmar calendars
+var STATUS = { planned:['Planned','စီစဉ်ထား'], held:['Held','ပြီးပြီ'], cancelled:['Cancelled','ဖျက်သိမ်း'] };
+
+var DB, ui = { tab:'cal', y:0, m:0, sel:'', fuStatus:'open', fuPerson:'', fuSearch:'', allSearch:'', allPerson:'', ntPerson:'', ntSearch:'', ntRange:30, openFu:{} };
+var ED = null;          // meeting being edited (a copy)
+var ED_ACTIONS = [];    // its follow-up tasks (copies)
+var ED_DIRTY = false;
+var lastMod = '', SENDING = false;
+
+/* ── basics ── */
+function $(id){ return document.getElementById(id); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function today(){ return ymd(new Date()); }
+function pd(s){ var p=String(s).split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+function addDays(s,n){ var d=pd(s); d.setDate(d.getDate()+n); return ymd(d); }
+function dowIdx(s){ return (pd(s).getDay()+6)%7; }
+function longDay(s){ var d=pd(s); return DOW[dowIdx(s)]+' '+d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear(); }
+function shortDay(s){ if(!s) return ''; var d=pd(s); return d.getDate()+' '+MON[d.getMonth()].slice(0,3); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function nl(s){ return esc(s).replace(/\n/g,'<br>'); }
+function uid(p){ return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function nowTs(){ return Date.now(); }
+function hm(t){ if(!t) return ''; var p=t.split(':'), h=+p[0], ap=h<12?'AM':'PM'; return (h%12||12)+':'+p[1]+' '+ap; }
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(function(){ t.classList.remove('show'); },2300); }
+function sheetUrl(){ return (DB.settings.url || SHEET_URL_DEFAULT || '').trim(); }
+function me(){ return (lsGet('srr_meet_me') || '').trim(); }
+
+/* ── local data ── */
+function load(){
+  var d=null; try{ d=JSON.parse(lsGet('srr_meet_db')||'null'); }catch(e){}
+  d=d||{}; d.meetings=d.meetings||{}; d.actions=d.actions||{}; d.settings=d.settings||{}; d.pending=d.pending||[];
+  d.settings.staff=d.settings.staff||[];
+  return d;
+}
+function save(){ lsSet('srr_meet_db', JSON.stringify(DB)); }
+function meetings(){ return Object.keys(DB.meetings).map(function(k){ return DB.meetings[k]; }).filter(function(m){ return !m.deleted; }); }
+function actions(){ return Object.keys(DB.actions).map(function(k){ return DB.actions[k]; }).filter(function(a){ return !a.deleted; }); }
+function meetingsOn(d){ return meetings().filter(function(m){ return m.date===d; }).sort(function(a,b){ return (a.start||'99')<(b.start||'99')?-1:1; }); }
+function actionsOf(mid){ return actions().filter(function(a){ return a.meetingId===mid; }).sort(function(a,b){ return (a.createdAt||0)-(b.createdAt||0); }); }
+function staffList(){
+  var s={}; (DB.settings.staff||[]).forEach(function(n){ if(n) s[n]=1; });
+  meetings().forEach(function(m){ (m.people||[]).forEach(function(n){ if(n) s[n]=1; }); });
+  actions().forEach(function(a){ if(a.owner) s[a.owner]=1; });
+  return Object.keys(s).sort(function(a,b){ return a.localeCompare(b); });
+}
+function dueClass(a){ if(a.status==='done' || !a.due) return ''; var t=today(); return a.due<t?'overdue':a.due===t?'today':''; }
+
+/* ═════════ CALENDAR ═════════ */
+function moveMonth(d){ ui.m+=d; if(ui.m<0){ ui.m=11; ui.y--; } if(ui.m>11){ ui.m=0; ui.y++; } renderCalendar(); }
+function goToday(){ var n=new Date(); ui.y=n.getFullYear(); ui.m=n.getMonth(); ui.sel=today(); renderCalendar(); renderDay(); }
+function selDay(d){ ui.sel=d; var p=pd(d); if(p.getMonth()!==ui.m){ ui.m=p.getMonth(); ui.y=p.getFullYear(); } renderCalendar(); renderDay(); }
+function renderCalendar(){
+  $('calTitle').innerHTML=MON[ui.m]+' '+ui.y+'<span class="cal-my">'+MON_MY[ui.m]+' '+ui.y+'</span>';
+  var first=new Date(ui.y,ui.m,1), start=new Date(first); start.setDate(1-((first.getDay()+6)%7));
+  var t=today(), open=actions().filter(function(a){ return a.status!=='done' && a.due; });
+  var noteDays={}; actions().forEach(function(a){ (a.log||[]).forEach(function(l){ noteDays[l.d]=1; }); });
+  var h=DOW.map(function(d,i){ return '<div class="dow">'+d+'<span>'+DOW_MY_SHORT[i]+'</span></div>'; }).join('');
+  for(var i=0;i<42;i++){
+    var d=new Date(start); d.setDate(start.getDate()+i); var s=ymd(d);
+    if(i>=35 && d.getMonth()!==ui.m) break;
+    var ms=meetingsOn(s), due=open.filter(function(a){ return a.due===s; }).length, hasNotes=ms.some(function(m){ return (m.notes||'').trim(); }) || noteDays[s];
+    h+='<button class="day'+(d.getMonth()!==ui.m?' other':'')+(s===t?' today':'')+(s===ui.sel?' sel':'')+'" onclick="selDay(\''+s+'\')" aria-label="'+longDay(s)+', '+ms.length+' meetings">'+
+      '<span class="n">'+d.getDate()+'</span>'+
+      ms.slice(0,3).map(function(m){ return '<span class="mbar'+(m.status==='held'?' held':m.status==='cancelled'?' cxl':'')+'"></span>'; }).join('')+
+      (ms.length>3?'<span style="font-size:10px;color:var(--muted)">+'+(ms.length-3)+'</span>':'')+
+      (due?'<span class="fdot'+(s<t?' red':'')+'">'+due+'</span>':'')+(hasNotes?'<span class="ndot" title="Notes recorded">📝</span>':'')+'</button>';
+  }
+  $('calGrid').innerHTML=h;
+}
+function renderDay(){
+  var s=ui.sel, ms=meetingsOn(s), t=today();
+  var dueHere=actions().filter(function(a){ return a.status!=='done' && a.due===s; });
+  var h='<div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><div class="agenda-day">'+longDay(s)+'</div><div class="my">'+DOW_MY[dowIdx(s)]+' '+pd(s).getDate()+' '+MON_MY[pd(s).getMonth()]+(s===t?' · Today':'')+'</div></div>'+
+    '<button class="btn primary" onclick="openMeeting(null,\''+s+'\')">＋ New meeting</button></div>';
+  h+='<div style="margin-top:10px">'+(ms.length ? ms.map(function(m){
+    var acts=actionsOf(m.id), open=acts.filter(function(a){ return a.status!=='done'; }).length;
+    return '<div class="mt'+(m.status==='cancelled'?' cxl':'')+'" onclick="openMeeting(\''+m.id+'\')" tabindex="0" onkeydown="if(event.key===\'Enter\')openMeeting(\''+m.id+'\')">'+
+      '<div class="tm">'+(m.start?hm(m.start):'Any time')+(m.end?'<span>to '+hm(m.end)+'</span>':'')+'</div>'+
+      '<div><div class="tt">'+esc(m.title||'Meeting')+'<span class="state '+(m.status||'planned')+'">'+STATUS[m.status||'planned'][0]+'</span></div>'+
+      ((m.people||[]).length?'<div class="people">'+m.people.map(function(p){ return '<span class="pp">'+esc(p)+'</span>'; }).join('')+'</div>':'')+
+      '<div class="meta">'+[m.place?'📍 '+esc(m.place):'', acts.length?'🔁 '+open+' open of '+acts.length+' follow-up'+(acts.length>1?'s':''):'', m.notes?'📝 notes written':''].filter(Boolean).join(' &nbsp; ')+'</div></div></div>';
+  }).join('') : '<div class="empty">No meetings on this day.<br>Tap <b>＋ New meeting</b> to book one.</div>')+'</div>';
+  if(dueHere.length){
+    h+='<div class="fgroup"><h3 class="'+(s<t?'red':'amber')+'">🔁 Follow-ups due this day</h3>'+dueHere.map(function(a){ return fuCard(a); }).join('')+'</div>';
+  }
+  var rec=dayRecords(s);
+  if(rec.any) h+='<div class="fgroup"><h3>📝 Notes recorded this day <span class="my">ဤနေ့ မှတ်စုများ</span></h3>'+dayNotesHtml(s, rec)+'</div>';
+  $('dayPanel').innerHTML=h;
+}
+
+/* ═════════ FOLLOW-UP CARD (used everywhere) ═════════ */
+function fuCard(a, compact){
+  var m=DB.meetings[a.meetingId], dc=dueClass(a), open=ui.openFu[a.id], log=a.log||[];
+  var dueTxt=a.due?(dc==='overdue'?'Overdue · was due '+shortDay(a.due):dc==='today'?'Due today':'Due '+shortDay(a.due)):'No due date';
+  return '<div class="fu '+(a.status==='done'?'done':dc)+'" id="fu-'+a.id+'">'+
+    '<div class="txt">'+nl(a.text||'(no text)')+'</div>'+
+    '<div class="row"><span class="who">👤 '+esc(a.owner||'No one yet')+'</span><span class="due '+(dc==='overdue'?'red':dc==='today'?'amber':'')+'">'+(a.status==='done'?'✓ Done '+shortDay(a.doneAt)+(a.doneBy?' by '+esc(a.doneBy):''):dueTxt)+'</span>'+
+      (m && !compact?'<button class="linkish" onclick="openMeeting(\''+m.id+'\')">From: '+esc(m.title||'Meeting')+', '+shortDay(m.date)+'</button>':'')+
+      (log.length?'<span>📝 '+log.length+' note'+(log.length>1?'s':'')+'</span>':'')+'</div>'+
+    (open && log.length?'<ul class="log">'+log.map(function(l){ return '<li>'+nl(l.text)+'<span>'+shortDay(l.d)+(l.by?' · '+esc(l.by):'')+'</span></li>'; }).join('')+'</ul>':'')+
+    (open?'<div class="addnote"><input type="text" id="note-'+a.id+'" placeholder="What happened? e.g. talked to Mya, half done" onkeydown="if(event.key===\'Enter\')addFuNote(\''+a.id+'\')"><button class="btn sm primary" onclick="addFuNote(\''+a.id+'\')">Add note</button></div>'+
+      '<div class="fu-actions">'+(a.status==='done'?'<button class="btn sm" onclick="setFuStatus(\''+a.id+'\',\'open\')">Reopen</button>':'<button class="btn sm done" onclick="setFuStatus(\''+a.id+'\',\'done\')">✓ Mark done</button>')+
+        '<label class="sub" style="display:flex;align-items:center;gap:6px">Due <input type="date" value="'+esc(a.due||'')+'" onchange="setFuDue(\''+a.id+'\',this.value)" style="width:auto;padding:5px 8px;font-size:13px"></label>'+
+        '<button class="btn sm ghost" onclick="toggleFu(\''+a.id+'\')">Close</button></div>'
+      :'<div class="fu-actions">'+(a.status==='done'?'':'<button class="btn sm done" onclick="setFuStatus(\''+a.id+'\',\'done\')">✓ Done</button>')+'<button class="btn sm" onclick="toggleFu(\''+a.id+'\')">Follow up'+(log.length?' · notes':'')+'</button></div>')+
+  '</div>';
+}
+function toggleFu(id){ ui.openFu[id]=!ui.openFu[id]; refreshFu(id); }
+function refreshFu(id){
+  // redraw every place the card is shown
+  if(ui.tab==='fu') renderFollowups(); else if(ui.tab==='cal') renderDay(); else if(ui.tab==='nt') renderNotes();
+  if($('sheet').classList.contains('open')) renderCarry();
+  var i=$('note-'+id); if(i) i.focus();
+}
+function needName(){ if(me()) return false; toast('Type your name in ⚙️ Settings first · နာမည် ထည့်ပါ'); showTab('set'); setTimeout(function(){ $('setMe').focus(); },100); return true; }
+function addFuNote(id){
+  if(needName()) return;
+  var a=DB.actions[id], inp=$('note-'+id); if(!a||!inp) return;
+  var v=inp.value.trim(); if(!v){ inp.focus(); return; }
+  a.log=(a.log||[]).concat([{ d:today(), by:me(), text:v }]); a.updatedAt=nowTs();
+  queue('action',a); save(); toast('Note added · မှတ်ပြီး'); refreshFu(id);
+}
+function setFuStatus(id,st){
+  if(needName()) return;
+  var a=DB.actions[id]; if(!a) return;
+  a.status=st; a.doneAt=st==='done'?today():''; a.doneBy=st==='done'?me():''; a.updatedAt=nowTs();
+  queue('action',a); save(); toast(st==='done'?'Marked done · ပြီးပြီ':'Reopened'); refreshFu(id); renderCalendar(); badge();
+}
+function setFuDue(id,v){ var a=DB.actions[id]; if(!a) return; a.due=v; a.updatedAt=nowTs(); queue('action',a); save(); toast('Due date saved'); refreshFu(id); renderCalendar(); badge(); }
+
+/* ═════════ FOLLOW-UPS TAB ═════════ */
+function renderFollowups(){
+  $('fuStatus').innerHTML=[['open','Open'],['done','Done'],['all','All']].map(function(o){ return '<button class="'+(ui.fuStatus===o[0]?'on':'')+'" onclick="ui.fuStatus=\''+o[0]+'\';renderFollowups()">'+o[1]+'</button>'; }).join('');
+  var ppl=staffList();
+  $('fuPerson').innerHTML='<option value="">Everyone · အားလုံး</option>'+ppl.map(function(p){ return '<option'+(ui.fuPerson===p?' selected':'')+'>'+esc(p)+'</option>'; }).join('');
+  var q=ui.fuSearch.toLowerCase().trim(), t=today();
+  var list=actions().filter(function(a){
+    if(ui.fuStatus==='open' && a.status==='done') return false;
+    if(ui.fuStatus==='done' && a.status!=='done') return false;
+    if(ui.fuPerson && a.owner!==ui.fuPerson) return false;
+    if(q){ var m=DB.meetings[a.meetingId]||{}; if((a.text+' '+a.owner+' '+(m.title||'')+' '+(a.log||[]).map(function(l){ return l.text; }).join(' ')).toLowerCase().indexOf(q)<0) return false; }
+    return true;
+  });
+  if(!list.length){ $('fuList').innerHTML='<div class="empty">'+(ui.fuStatus==='open'?'No open follow-ups. Tasks you add in a meeting show up here.':'Nothing here.')+'</div>'; return; }
+  var groups;
+  if(ui.fuStatus==='done') groups=[['Finished',list.sort(function(a,b){ return (b.doneAt||'')<(a.doneAt||'')?-1:1; }),'']];
+  else {
+    var wk=addDays(t,7);
+    var by=function(f){ return list.filter(f).sort(function(a,b){ return (a.due||'9')<(b.due||'9')?-1:1; }); };
+    groups=[
+      ['Overdue · နောက်ကျ', by(function(a){ return a.status!=='done' && a.due && a.due<t; }),'red'],
+      ['Due today · ယနေ့', by(function(a){ return a.status!=='done' && a.due===t; }),'amber'],
+      ['Next 7 days', by(function(a){ return a.status!=='done' && a.due>t && a.due<=wk; }),''],
+      ['Later', by(function(a){ return a.status!=='done' && a.due>wk; }),''],
+      ['No due date', by(function(a){ return a.status!=='done' && !a.due; }),''],
+      ['Finished', ui.fuStatus==='all'?by(function(a){ return a.status==='done'; }):[],'']
+    ];
+  }
+  $('fuList').innerHTML=groups.filter(function(g){ return g[1].length; }).map(function(g){ return '<div class="fgroup"><h3 class="'+g[2]+'">'+g[0]+' ('+g[1].length+')</h3>'+g[1].map(function(a){ return fuCard(a); }).join('')+'</div>'; }).join('');
+}
+function badge(){
+  var t=today(), open=actions().filter(function(a){ return a.status!=='done'; }), over=open.filter(function(a){ return a.due && a.due<t; }).length, due=open.filter(function(a){ return a.due && a.due<=t; }).length;
+  $('fuBadge').innerHTML=due?'<span class="badge'+(over?' red':'')+'">'+due+'</span>':'';
+}
+
+
+/* ═════════ 📝 NOTES HISTORY — everything recorded, day by day ═════════ */
+// For each day: the notes of every meeting held that day (with the tasks
+// agreed), every follow-up note written that day, and tasks finished that day.
+function tsDay(ms){ return ms ? ymd(new Date(Number(ms))) : ''; }
+function dayRecords(d){
+  var ms=meetingsOn(d).filter(function(m){ return (m.notes||'').trim() || actionsOf(m.id).length; });
+  var fn=[]; actions().forEach(function(a){ (a.log||[]).forEach(function(l){ if(l.d===d) fn.push({ a:a, l:l }); }); });
+  var done=actions().filter(function(a){ return a.status==='done' && a.doneAt===d; });
+  return { meetings:ms, fnotes:fn, done:done, any: ms.length || fn.length || done.length };
+}
+function recMatches(rec, q, person){
+  var hit=function(txt, names){ if(person && names.indexOf(person)<0) return false; return !q || txt.toLowerCase().indexOf(q)>=0; };
+  return {
+    meetings: rec.meetings.filter(function(m){ var acts=actionsOf(m.id); return hit((m.title||'')+' '+(m.notes||'')+' '+(m.agenda||'')+' '+acts.map(function(a){ return a.text; }).join(' ')+' '+(m.people||[]).join(' '), (m.people||[]).concat(acts.map(function(a){ return a.owner; }))); }),
+    fnotes: rec.fnotes.filter(function(x){ return hit(x.a.text+' '+x.l.text+' '+(x.a.owner||'')+' '+(x.l.by||''), [x.a.owner, x.l.by]); }),
+    done: rec.done.filter(function(a){ return hit(a.text+' '+(a.owner||''), [a.owner, a.doneBy]); })
+  };
+}
+function dayNotesHtml(d, r){
+  r = r || dayRecords(d);
+  var h='';
+  r.meetings.forEach(function(m){
+    var acts=actionsOf(m.id);
+    h+='<div class="nh-item nh-meet"><div class="nh-head"><b>'+esc(m.title||'Meeting')+'</b> <span class="nh-time">'+(m.start?hm(m.start):'')+'</span>'+
+      '<button class="linkish" style="margin-left:auto" onclick="openMeeting(\''+m.id+'\')">Open</button></div>'+
+      ((m.people||[]).length?'<div class="people">'+m.people.map(function(p){ return '<span class="pp">'+esc(p)+'</span>'; }).join('')+'</div>':'')+
+      (m.notes?'<div class="nh-text">'+nl(m.notes)+'</div>'+(m.notesBy?'<div class="nh-by">Written by '+esc(m.notesBy)+(m.notesAt&&m.notesAt!==m.date?' on '+shortDay(m.notesAt):'')+'</div>':''):'<div class="nh-by">No discussion notes written.</div>')+
+      (acts.length?'<div class="nh-tasks"><div class="nh-sub">Agreed ('+acts.length+')</div>'+acts.map(function(a){ return '<div class="nh-task'+(a.status==='done'?' done':'')+'">'+(a.status==='done'?'✓':'○')+' '+esc(a.text)+' <span>— '+esc(a.owner||'no one')+(a.due?', due '+shortDay(a.due):'')+(a.status==='done'?', done '+shortDay(a.doneAt):'')+'</span></div>'; }).join('')+'</div>':'')+'</div>';
+  });
+  if(r.fnotes.length) h+='<div class="nh-item nh-fu"><div class="nh-head"><b>🔁 Follow-up notes ('+r.fnotes.length+')</b></div>'+r.fnotes.map(function(x){ var m=DB.meetings[x.a.meetingId]||{};
+    return '<div class="nh-fn"><div class="nh-text">'+nl(x.l.text)+'</div><div class="nh-by">'+(x.l.by?esc(x.l.by)+' · ':'')+'on “'+esc(x.a.text)+'” ('+esc(x.a.owner||'no one')+')'+(m.title?' — from '+esc(m.title)+', '+shortDay(m.date):'')+'</div></div>'; }).join('')+'</div>';
+  if(r.done.length) h+='<div class="nh-item nh-done"><div class="nh-head"><b>✅ Finished ('+r.done.length+')</b></div>'+r.done.map(function(a){ return '<div class="nh-task done">✓ '+esc(a.text)+' <span>— '+esc(a.doneBy||a.owner||'')+'</span></div>'; }).join('')+'</div>';
+  return h;
+}
+function renderNotes(){
+  var ppl=staffList();
+  $('ntPerson').innerHTML='<option value="">Everyone · အားလုံး</option>'+ppl.map(function(p){ return '<option'+(ui.ntPerson===p?' selected':'')+'>'+esc(p)+'</option>'; }).join('');
+  $('ntRange').innerHTML=[[30,'30 days'],[90,'90 days'],[0,'All']].map(function(o){ return '<button class="'+(ui.ntRange===o[0]?'on':'')+'" onclick="ui.ntRange='+o[0]+';renderNotes()">'+o[1]+'</button>'; }).join('');
+  // every day that has something recorded
+  var days={};
+  meetings().forEach(function(m){ if((m.notes||'').trim() || actionsOf(m.id).length) days[m.date]=1; });
+  actions().forEach(function(a){ (a.log||[]).forEach(function(l){ if(l.d) days[l.d]=1; }); if(a.status==='done' && a.doneAt) days[a.doneAt]=1; });
+  var from = ui.ntRange ? addDays(today(), -ui.ntRange+1) : '';
+  var q=(ui.ntSearch||'').toLowerCase().trim();
+  var list=Object.keys(days).filter(function(d){ return !from || d>=from; }).sort().reverse();
+  var h='', shown=0;
+  list.forEach(function(d){
+    var r=recMatches(dayRecords(d), q, ui.ntPerson); if(!(r.meetings.length||r.fnotes.length||r.done.length)) return;
+    shown++;
+    h+='<div class="nh-day"><div class="nh-date"><span class="nh-d1">'+longDay(d)+'</span><span class="my"> '+DOW_MY[dowIdx(d)]+(d===today()?' · Today':'')+'</span>'+
+      '<button class="linkish" style="margin-left:auto" onclick="selDay(\''+d+'\');showTab(\'cal\')">📅 Calendar</button></div>'+dayNotesHtml(d, r)+'</div>';
+  });
+  $('ntList').innerHTML = shown ? h : '<div class="empty">'+(q||ui.ntPerson?'Nothing matches.':'No notes recorded yet. Notes from meetings and follow-ups appear here, day by day.')+'</div>';
+  $('ntCount').textContent = shown ? shown+' day'+(shown>1?'s':'')+' with notes' : '';
+}
+
+/* ═════════ ALL MEETINGS ═════════ */
+function renderAll(){
+  var ppl=staffList();
+  $('allPerson').innerHTML='<option value="">Everyone · အားလုံး</option>'+ppl.map(function(p){ return '<option'+(ui.allPerson===p?' selected':'')+'>'+esc(p)+'</option>'; }).join('');
+  var q=ui.allSearch.toLowerCase().trim();
+  var list=meetings().filter(function(m){
+    if(ui.allPerson && (m.people||[]).indexOf(ui.allPerson)<0) return false;
+    if(q && ((m.title||'')+' '+(m.people||[]).join(' ')+' '+(m.agenda||'')+' '+(m.notes||'')+' '+(m.place||'')).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){ return (b.date+(b.start||''))<(a.date+(a.start||''))?-1:1; });
+  if(!list.length){ $('allList').innerHTML='<div class="empty">No meetings yet. Book one from the 📅 Calendar.</div>'; return; }
+  var h='', cur='';
+  list.forEach(function(m){
+    var mk=m.date.slice(0,7); if(mk!==cur){ cur=mk; h+='<div class="fgroup"><h3>'+MON[+mk.slice(5)-1]+' '+mk.slice(0,4)+'</h3></div>'; }
+    var acts=actionsOf(m.id), open=acts.filter(function(a){ return a.status!=='done'; }).length;
+    h+='<div class="mt'+(m.status==='cancelled'?' cxl':'')+'" onclick="openMeeting(\''+m.id+'\')" tabindex="0"><div class="tm">'+shortDay(m.date)+'<span>'+(m.start?hm(m.start):'')+'</span></div><div><div class="tt">'+esc(m.title||'Meeting')+'<span class="state '+(m.status||'planned')+'">'+STATUS[m.status||'planned'][0]+'</span></div>'+
+      ((m.people||[]).length?'<div class="people">'+m.people.map(function(p){ return '<span class="pp">'+esc(p)+'</span>'; }).join('')+'</div>':'')+
+      (m.notes?'<div class="meta">📝 '+esc(m.notes.length>140?m.notes.slice(0,140)+'…':m.notes)+'</div>':'')+
+      (acts.length?'<div class="meta">🔁 '+open+' open of '+acts.length+' follow-up'+(acts.length>1?'s':'')+'</div>':'')+'</div></div>';
+  });
+  $('allList').innerHTML=h;
+}
+
+/* ═════════ MEETING EDITOR ═════════ */
+function openMeeting(id, date){
+  var m=id?DB.meetings[id]:null;
+  ED=m?JSON.parse(JSON.stringify(m)):{ id:uid('m'), date:date||ui.sel||today(), start:'', end:'', title:'', people:[], place:'', agenda:'', notes:'', status:'planned', createdBy:me(), createdAt:nowTs() };
+  ED._new=!m;
+  ED_ACTIONS=m?actionsOf(m.id).map(function(a){ return JSON.parse(JSON.stringify(a)); }):[];
+  ED_DIRTY=false;
+  $('edTitle').textContent=m?'Meeting':'New meeting';
+  $('edDelete').style.display=m?'':'none';
+  renderEditor();
+  $('sheet').classList.add('open'); $('sheetBg').classList.add('open'); document.body.style.overflow='hidden';
+  setTimeout(function(){ var f=$('edTitleInp'); if(f && !m) f.focus(); },60);
+}
+function closeMeeting(force){
+  if(!force && ED_DIRTY && !confirm('Close without saving your changes?\nမသိမ်းဘဲ ပိတ်မလား?')) return;
+  $('sheet').classList.remove('open'); $('sheetBg').classList.remove('open'); document.body.style.overflow=''; ED=null;
+}
+function edSet(k,v){ ED[k]=v; ED_DIRTY=true; if(k==='status') renderEditor(); }
+function edTogglePerson(p){ var i=ED.people.indexOf(p); if(i>=0) ED.people.splice(i,1); else ED.people.push(p); ED_DIRTY=true; renderPeople(); renderCarry(); renderActions(); }
+function edAddPerson(){
+  var inp=$('edNewPerson'), v=inp.value.trim(); if(!v) return;
+  v.split(',').map(function(s){ return s.trim(); }).filter(Boolean).forEach(function(n){ if(ED.people.indexOf(n)<0) ED.people.push(n); });
+  inp.value=''; ED_DIRTY=true; renderPeople(); renderCarry(); renderActions();
+}
+function renderEditor(){
+  var e=ED;
+  $('edBody').innerHTML=
+    '<label class="f">What is the meeting about? <span class="my">· ခေါင်းစဉ်</span></label><input type="text" id="edTitleInp" value="'+esc(e.title)+'" placeholder="e.g. Weekly check-in with egg room staff" oninput="edSet(\'title\',this.value)">'+
+    '<div class="three"><div><label class="f">Date <span class="my">· ရက်စွဲ</span></label><input type="date" value="'+esc(e.date)+'" onchange="edSet(\'date\',this.value)"></div>'+
+      '<div><label class="f">Starts <span class="my">· စမည်</span></label><input type="time" value="'+esc(e.start)+'" onchange="edSet(\'start\',this.value)"></div>'+
+      '<div><label class="f">Ends <span class="my">· ပြီးမည်</span></label><input type="time" value="'+esc(e.end)+'" onchange="edSet(\'end\',this.value)"></div></div>'+
+    '<label class="f">Who is meeting? <span class="my">· တက်ရောက်သူများ</span></label><div id="edPeople"></div>'+
+    '<label class="f">Where <span class="my">· နေရာ</span></label><input type="text" value="'+esc(e.place)+'" placeholder="e.g. SRR2 office" oninput="edSet(\'place\',this.value)">'+
+    '<label class="f">What to talk about <span class="my">· ဆွေးနွေးမည့်အကြောင်း</span></label><textarea oninput="edSet(\'agenda\',this.value)" placeholder="Points you want to bring up">'+esc(e.agenda)+'</textarea>'+
+    '<div class="block" id="edCarry"></div>'+
+    '<div class="block"><h3>What was discussed <span class="my">· ဆွေးနွေးခဲ့သည်များ</span></h3><div class="sub">Write this during or after the meeting.</div>'+
+      '<textarea style="min-height:130px;margin-top:8px" oninput="edSet(\'notes\',this.value)" placeholder="Notes from the meeting">'+esc(e.notes)+'</textarea></div>'+
+    '<div class="block"><h3>Follow-up tasks <span class="my">· နောက်ဆက်တွဲ လုပ်ရန်</span></h3><div class="sub">What was agreed, who will do it and by when. Open tasks appear in 🔁 Follow-ups and come back at the next meeting with that person.</div><div id="edActions"></div>'+
+      '<button class="btn" style="margin-top:8px" onclick="addEdAction()">＋ Add a task</button></div>'+
+    '<div class="block"><h3>Status</h3><div class="seg" style="margin-top:6px">'+['planned','held','cancelled'].map(function(s){ return '<button class="'+((e.status||'planned')===s?'on':'')+'" onclick="edSet(\'status\',\''+s+'\')">'+STATUS[s][0]+' <span class="my" style="color:inherit">'+STATUS[s][1]+'</span></button>'; }).join('')+'</div>'+
+      (!e._new?'<div class="sub" style="margin-top:8px">Booked by '+esc(e.createdBy||'—')+'</div>':'')+'</div>';
+  renderPeople(); renderCarry(); renderActions();
+}
+function renderPeople(){
+  var all=staffList(), sel=ED.people;
+  all=all.concat(sel.filter(function(p){ return all.indexOf(p)<0; }));
+  $('edPeople').innerHTML='<div class="chips">'+all.map(function(p){ return '<button type="button" class="chip'+(sel.indexOf(p)>=0?' on':'')+'" onclick="edTogglePerson(\''+esc(p).replace(/'/g,"\\'")+'\')">'+(sel.indexOf(p)>=0?'✓ ':'')+esc(p)+'</button>'; }).join('')+'</div>'+
+    '<div style="display:flex;gap:6px;margin-top:8px"><input type="text" id="edNewPerson" placeholder="Add a name (or several, with commas)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();edAddPerson();}"><button class="btn" onclick="edAddPerson()">Add</button></div>';
+}
+// open tasks from EARLIER meetings for the people in this meeting
+function carryItems(){
+  if(!ED || !ED.people.length) return [];
+  return actions().filter(function(a){
+    if(a.status==='done' || a.meetingId===ED.id) return false;
+    var m=DB.meetings[a.meetingId]; if(m && m.date>ED.date) return false;
+    if(ED.people.indexOf(a.owner)>=0) return true;
+    return m && (m.people||[]).some(function(p){ return ED.people.indexOf(p)>=0; });
+  }).sort(function(a,b){ return (a.due||'9')<(b.due||'9')?-1:1; });
+}
+function renderCarry(){
+  var el=$('edCarry'); if(!el) return;
+  var list=carryItems();
+  el.innerHTML='<h3>Bring up from earlier meetings <span class="my">· ယခင် ဆွေးနွေးချက်များ</span></h3>'+
+    (!ED.people.length?'<div class="sub">Add people above to see their open follow-ups.</div>':
+     !list.length?'<div class="sub">No open follow-ups for '+esc(ED.people.join(', '))+'.</div>':
+     '<div class="sub">'+list.length+' open task'+(list.length>1?'s':'')+' for these people. Check them in the meeting — add a note or tick them off.</div><div class="carry">'+list.map(function(a){ return fuCard(a); }).join('')+'</div>');
+}
+function addEdAction(){
+  ED_ACTIONS.push({ id:uid('a'), meetingId:ED.id, text:'', owner:ED.people.length===1?ED.people[0]:'', due:'', status:'open', doneAt:'', doneBy:'', log:[], createdBy:me(), createdAt:nowTs(), _new:true });
+  ED_DIRTY=true; renderActions();
+  setTimeout(function(){ var ins=document.querySelectorAll('#edActions textarea'); if(ins.length) ins[ins.length-1].focus(); },30);
+}
+function edAct(i,k,v){ var a=ED_ACTIONS[i]; a[k]=v; a._chg=true; ED_DIRTY=true; if(k==='status'){ a.doneAt=v==='done'?today():''; a.doneBy=v==='done'?me():''; renderActions(); } }
+function edActDel(i){ var a=ED_ACTIONS[i]; if(a.text && !confirm('Remove this task?')) return; if(a._new) ED_ACTIONS.splice(i,1); else { a.deleted=true; a._chg=true; } ED_DIRTY=true; renderActions(); }
+function renderActions(){
+  var el=$('edActions'); if(!el) return;
+  var owners=ED.people.concat(staffList().filter(function(p){ return ED.people.indexOf(p)<0; }));
+  var shown=ED_ACTIONS.map(function(a,i){ return {a:a,i:i}; }).filter(function(x){ return !x.a.deleted; });
+  el.innerHTML=shown.length?shown.map(function(x){ var a=x.a, i=x.i;
+    return '<div class="ai"><input type="checkbox" title="Done"'+(a.status==='done'?' checked':'')+' onchange="edAct('+i+',\'status\',this.checked?\'done\':\'open\')">'+
+      '<div><textarea rows="2" style="min-height:44px" placeholder="What needs to be done" oninput="edAct('+i+',\'text\',this.value)">'+esc(a.text)+'</textarea>'+
+      '<div class="ai-fields"><select onchange="edAct('+i+',\'owner\',this.value)"><option value="">Who? · ဘယ်သူ</option>'+owners.map(function(p){ return '<option'+(a.owner===p?' selected':'')+'>'+esc(p)+'</option>'; }).join('')+'</select>'+
+      '<input type="date" value="'+esc(a.due)+'" title="Due date" onchange="edAct('+i+',\'due\',this.value)">'+
+      '<button class="x" title="Remove" onclick="edActDel('+i+')">✕</button></div>'+
+      ((a.log||[]).length?'<div class="sub" style="margin-top:4px">📝 '+a.log.length+' follow-up note'+(a.log.length>1?'s':'')+' — see 🔁 Follow-ups</div>':'')+'</div></div>';
+  }).join(''):'<div class="sub" style="margin-top:6px">No tasks yet.</div>';
+}
+function saveMeeting(){
+  if(needName()) return;
+  var e=ED; if(!e) return;
+  if(!e.title.trim()){ toast('Give the meeting a title · ခေါင်းစဉ် ထည့်ပါ'); var f=$('edTitleInp'); if(f) f.focus(); return; }
+  if(!e.date){ toast('Pick a date'); return; }
+  if(e.start && e.end && e.end<e.start){ toast('The end time is before the start time'); return; }
+  var rec=JSON.parse(JSON.stringify(e)); delete rec._new; rec.title=rec.title.trim(); rec.updatedAt=nowTs();
+  var before=DB.meetings[rec.id];
+  if((rec.notes||'').trim() && (!before || (before.notes||'')!==rec.notes)){ rec.notesBy=me(); rec.notesAt=today(); }
+  DB.meetings[rec.id]=rec; queue('meeting',rec);
+  ED_ACTIONS.forEach(function(a){
+    if(a._new && !a.text.trim()) return;
+    if(!a._new && !a._chg) return;
+    var r=JSON.parse(JSON.stringify(a)); delete r._new; delete r._chg; r.text=(r.text||'').trim(); r.updatedAt=nowTs();
+    // keep any notes added from the Follow-ups tab while the editor was open
+    var cur=DB.actions[r.id]; if(cur && (cur.log||[]).length>(r.log||[]).length) r.log=cur.log;
+    DB.actions[r.id]=r; queue('action',r);
+  });
+  save(); ui.sel=rec.date; var d=pd(rec.date); ui.y=d.getFullYear(); ui.m=d.getMonth();
+  closeMeeting(true); renderAllViews(); toast('Meeting saved · သိမ်းပြီး');
+}
+function deleteMeeting(){
+  if(!ED || ED._new) return;
+  var acts=actionsOf(ED.id);
+  if(!confirm('Delete this meeting'+(acts.length?' and its '+acts.length+' follow-up task'+(acts.length>1?'s':''):'')+'?\nဖျက်မှာ သေချာပါသလား?')) return;
+  var m=DB.meetings[ED.id]; m.deleted=true; m.updatedAt=nowTs(); queue('meeting',m);
+  acts.forEach(function(a){ a.deleted=true; a.updatedAt=nowTs(); queue('action',a); });
+  save(); closeMeeting(true); renderAllViews(); toast('Meeting deleted');
+}
+
+/* ═════════ SETTINGS / EXPORT ═════════ */
+function renderSettings(){
+  $('setMe').value=me();
+  $('setStaff').value=(DB.settings.staff||[]).join('\n');
+  $('setUrl').value=DB.settings.url||SHEET_URL_DEFAULT||'';
+  $('setInfo').innerHTML=meetings().length+' meetings · '+actions().length+' follow-up tasks on this phone · '+(DB.pending.length?DB.pending.length+' waiting to upload':'all uploaded')+'<br>'+APP_VERSION;
+}
+function saveSettings(){
+  lsSet('srr_meet_me', $('setMe').value.trim());
+  var staff=$('setStaff').value.split('\n').map(function(s){ return s.trim(); }).filter(Boolean);
+  var url=$('setUrl').value.trim(), changed=url!==(DB.settings.url||'');
+  DB.settings.staff=staff; DB.settings.url=url; DB.settings.updatedAt=nowTs();
+  queue('settings',{ key:'settings', staff:staff, updatedAt:DB.settings.updatedAt });
+  save(); renderSettings(); toast('Settings saved');
+  if(changed && url) loadAll(false);
+}
+function exportCSV(){
+  var rows=[['Meeting date','Meeting','People','Task','Who','Due','Status','Done on','Done by','Follow-up notes']];
+  actions().forEach(function(a){ var m=DB.meetings[a.meetingId]||{}; rows.push([m.date||'',m.title||'',(m.people||[]).join(', '),a.text,a.owner,a.due,a.status,a.doneAt,a.doneBy,(a.log||[]).map(function(l){ return l.d+' '+(l.by||'')+': '+l.text; }).join(' | ')]); });
+  var csv=rows.map(function(r){ return r.map(function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  var a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\ufeff'+csv); a.download='SRR_meeting_followups_'+today()+'.csv'; a.click();
+}
+
+/* ═════════ TABS ═════════ */
+function showTab(t){
+  ui.tab=t;
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.toggle('on', b.dataset.tab===t); });
+  ['cal','fu','nt','all','set'].forEach(function(x){ $('tab-'+x).style.display=x===t?'':'none'; });
+  renderAllViews(); window.scrollTo(0,0);
+}
+function renderAllViews(){
+  badge();
+  if(ui.tab==='cal'){ renderCalendar(); renderDay(); }
+  if(ui.tab==='fu') renderFollowups();
+  if(ui.tab==='all') renderAll();
+  if(ui.tab==='nt') renderNotes();
+  if(ui.tab==='set') renderSettings();
+}
+
+/* ═════════ GOOGLE SHEET SYNC ═════════ */
+function pill(t,bg){ var e=$('sync'); e.textContent='● '+t; e.style.background=bg||'rgba(255,255,255,.14)'; }
+function pillState(){ if(!sheetUrl()){ pill('Not connected — ⚙️','rgba(0,0,0,.25)'); return; } if(DB.pending.length) pill(DB.pending.length+' to upload','rgba(184,110,0,.75)'); else pill('Synced','rgba(255,255,255,.18)'); }
+function keyOf(kind,r){ return kind==='settings'?'settings':r.id; }
+function queue(kind,rec){
+  DB.pending=DB.pending.filter(function(p){ return !(p.kind===kind && keyOf(kind,p.rec)===keyOf(kind,rec)); });
+  DB.pending.push({ kind:kind, rec:JSON.parse(JSON.stringify(rec)) });
+  save(); pillState(); clearTimeout(queue._t); queue._t=setTimeout(sendNext,600);
+}
+function post(body){
+  // text/plain keeps it a "simple" request (no CORS preflight) — Apps Script reads e.postData.contents
+  return fetch(sheetUrl(), { method:'POST', body:JSON.stringify(body), headers:{ 'Content-Type':'text/plain;charset=utf-8' }, redirect:'follow' }).then(function(r){ return r.json(); });
+}
+function sendNext(){
+  if(!sheetUrl() || SENDING || !DB.pending.length){ pillState(); return; }
+  SENDING=true; var item=DB.pending[0];
+  post({ action:'save', kind:item.kind, rec:item.rec }).then(function(d){
+    if(!d || d.ok!==true) throw new Error((d && d.error) || 'not saved');
+    DB.pending=DB.pending.filter(function(p){ return !(p.kind===item.kind && keyOf(p.kind,p.rec)===keyOf(item.kind,item.rec) && JSON.stringify(p.rec)===JSON.stringify(item.rec)); });
+    lastMod=d.lastModified||lastMod; save(); SENDING=false; sendNext();
+  }).catch(function(){ SENDING=false; pill('Offline · '+DB.pending.length+' waiting','rgba(0,0,0,.3)'); setTimeout(sendNext,15000); });
+}
+function mergeRemote(d){
+  var pend={}; DB.pending.forEach(function(p){ pend[p.kind+'|'+keyOf(p.kind,p.rec)]=1; });
+  var newer=function(local,remote){ return !local || (Number(remote.updatedAt)||0) >= (Number(local.updatedAt)||0); };
+  (d.meetings||[]).forEach(function(m){ if(!pend['meeting|'+m.id] && newer(DB.meetings[m.id],m)) DB.meetings[m.id]=m; });
+  (d.actions||[]).forEach(function(a){ if(!pend['action|'+a.id] && newer(DB.actions[a.id],a)) DB.actions[a.id]=a; });
+  if(d.settings && !pend['settings|settings'] && Array.isArray(d.settings.staff)) DB.settings.staff=d.settings.staff;
+  save();
+}
+function loadAll(quiet){
+  if(!sheetUrl()){ pillState(); return Promise.resolve(); }
+  if(!quiet) pill('Loading…','rgba(184,110,0,.6)');
+  return fetch(sheetUrl()+'?action=list&t='+Date.now(),{ cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+    if(!d || d.ok!==true){ pill('Sheet error','rgba(179,38,30,.7)'); return; }
+    var before=JSON.stringify([DB.meetings,DB.actions,DB.settings.staff]);
+    lastMod=d.lastModified||''; mergeRemote(d);
+    if(JSON.stringify([DB.meetings,DB.actions,DB.settings.staff])!==before && !$('sheet').classList.contains('open')) renderAllViews();
+    pillState(); sendNext();
+  }).catch(function(){ pill('Offline','rgba(0,0,0,.3)'); });
+}
+function poll(){
+  if(!sheetUrl() || document.hidden) return;
+  fetch(sheetUrl()+'?action=ping&t='+Date.now(),{ cache:'no-store' }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && d.ok && d.lastModified && d.lastModified!==lastMod) loadAll(true); else pillState();
+    if(DB.pending.length) sendNext();
+  }).catch(function(){ pill('Offline','rgba(0,0,0,.3)'); });
+}
+function syncNow(){ if(!sheetUrl()){ showTab('set'); return; } loadAll(false).then(function(){ toast('Up to date'); }); }
+
+/* ═════════ START ═════════ */
+DB=load();
+document.addEventListener('DOMContentLoaded',function(){
+  var n=new Date(); ui.y=n.getFullYear(); ui.m=n.getMonth(); ui.sel=today();
+  showTab('cal'); pillState();
+  loadAll(false);
+  setInterval(poll,POLL_MS);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) poll(); });
+  window.addEventListener('online',function(){ sendNext(); poll(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && $('sheet').classList.contains('open')) closeMeeting(); });
+  if(!me()) setTimeout(function(){ toast('Welcome — add your name in ⚙️ Settings'); },600);
+});
+</script>
+</body>
+</html>
